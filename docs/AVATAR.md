@@ -105,7 +105,7 @@ with head coverings, hats and 16 hairstyles). `render.ts` wraps it:
 
 `scripts/copy-avatar-vendor.mjs` copies three.js and the MediaPipe wasm into
 `static/avatar/vendor/` (gitignored) before `dev` and `build`. three.js must be the release
-coreva-render is built against (its `THREE_VERSION`; 0.186.1 for coreva-render 0.12.0), and
+coreva-render is built against (its `THREE_VERSION`; 0.186.1 for coreva-render 0.13.0), and
 `render.test.ts` fails when `package.json`, `THREE_VERSION` in `render.ts` and the engine disagree:
 bump all three together. Since r171 three ships no minified build and splits its WebGPU build into
 `three.webgpu.js` and `three.core.js`, so the script bundles and minifies them with esbuild into one
