@@ -39,11 +39,12 @@ const WIDTHS = [
 	['desktop', 1280, 800]
 ];
 
-/** Runs before the app: counts GPU contexts (one per canvas), live ones and lost ones. */
+/** Runs before the app: counts GPU contexts (one per canvas), live ones, lost ones and ones the engine released. */
 function countGpu() {
-	const gpu = { made: 0, lost: 0, log: [] };
+	const gpu = { made: 0, lost: 0, released: 0, log: [] };
 	window.__gpu = gpu;
 	const canvases = new Set();
+	const released = new WeakSet();
 	const orig = HTMLCanvasElement.prototype.getContext;
 	HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
 		const c = orig.call(this, kind, ...rest);
@@ -51,7 +52,27 @@ function countGpu() {
 			canvases.add(this);
 			gpu.made++;
 			gpu.log.push(`${kind} #${gpu.made} at ${Math.round(performance.now())}ms`);
-			this.addEventListener('webglcontextlost', () => gpu.lost++);
+			// coreva-render (0.9.1 and later) hands a disposed engine's context back at once with
+			// WEBGL_lose_context.loseContext(): that is a release, not a loss
+			if (kind !== 'webgpu') {
+				const getExtension = c.getExtension;
+				c.getExtension = function (name, ...more) {
+					const x = getExtension.call(this, name, ...more);
+					if (x && name === 'WEBGL_lose_context' && !x.__released) {
+						const lose = x.loseContext;
+						x.loseContext = function () {
+							released.add(c.canvas);
+							return lose.call(this);
+						};
+						x.__released = true;
+					}
+					return x;
+				};
+			}
+			this.addEventListener('webglcontextlost', () => {
+				if (released.has(this)) gpu.released++;
+				else gpu.lost++;
+			});
 		}
 		return c;
 	};
@@ -94,7 +115,7 @@ async function walk(browser, label, width, height, problems) {
 	const page = await ctx.newPage();
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(String(e.message ?? e).split('\n')[0]));
-	const gpu = () => page.evaluate(() => ({ made: window.__gpu.made, lost: window.__gpu.lost, alive: window.__gpu.alive(), log: window.__gpu.log }));
+	const gpu = () => page.evaluate(() => ({ made: window.__gpu.made, lost: window.__gpu.lost, released: window.__gpu.released, alive: window.__gpu.alive(), log: window.__gpu.log }));
 	const peak = { alive: 0 };
 	const sample = async () => {
 		const g = await gpu();
@@ -147,7 +168,7 @@ async function walk(browser, label, width, height, problems) {
 		if (peak.alive > LIVE_LIMIT) problems.push(`${at}: ${peak.alive} GPU contexts alive at once (limit ${LIVE_LIMIT}, setLiveLimit in src/lib/avatar/render.ts)`);
 		if (end.lost) problems.push(`${at}: ${end.lost} GPU context(s) lost`);
 		for (const e of [...new Set(errors)]) problems.push(`${at}: page error: ${e}`);
-		console.log(`${at}: ${base.made} GPU context(s) at start, ${taps.made} after 3 dice rolls and ${n} editor taps, ${end.made} back on the start screen, at most ${peak.alive} alive`);
+		console.log(`${at}: ${base.made} GPU context(s) at start, ${taps.made} after 3 dice rolls and ${n} editor taps, ${end.made} back on the start screen, at most ${peak.alive} alive, ${end.released} released by a disposed engine`);
 	} finally {
 		await ctx.close();
 	}
