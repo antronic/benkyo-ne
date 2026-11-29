@@ -93,7 +93,7 @@ with head coverings, hats and 16 hairstyles). `render.ts` wraps it:
 
 - `avatarSvg(person, size)`: a memoised still SVG, used for every small avatar and tile.
 - `mountLive(el, person, …)`: the live 3D avatar (three.js WebGPU build at
-  `/avatar/vendor/three.webgpu.min.js`), at most two at once, off when reduced motion is on.
+  `/avatar/vendor/three-<version>.webgpu.min.js`, `THREE_FILE`), at most two at once, off when reduced motion is on.
   Use it only where the person does not change while it shows (result screen, Today), not in editors.
   The kit `Avatar` enforces it: when `person` changes after the live avatar mounted, it destroys the
   engine and shows the SVG still; it never calls `update()`, which builds a new GPU engine. On
@@ -104,7 +104,13 @@ with head coverings, hats and 16 hairstyles). `render.ts` wraps it:
   GPU context.
 
 `scripts/copy-avatar-vendor.mjs` copies three.js and the MediaPipe wasm into
-`static/avatar/vendor/` (gitignored) before `dev` and `build`. The two model files are committed in
+`static/avatar/vendor/` (gitignored) before `dev` and `build`. three.js must be the release
+coreva-render is built against (its `THREE_VERSION`; 0.186.1 for coreva-render 0.12.0), and
+`render.test.ts` fails when `package.json`, `THREE_VERSION` in `render.ts` and the engine disagree:
+bump all three together. Since r171 three ships no minified build and splits its WebGPU build into
+`three.webgpu.js` and `three.core.js`, so the script bundles and minifies them with esbuild into one
+module (about 1.1 MB, 0.30 MB gzipped; r170's was 0.22 MB). The version is in the file name, so the
+service worker's runtime cache never serves an older three.js to a newer engine. The two model files are committed in
 `static/avatar/models/`.
 
 A higher-detail "Kuri style" pack exists as a draft only (project files, `avatar/`); it is not in

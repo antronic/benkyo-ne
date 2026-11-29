@@ -1,7 +1,7 @@
 // @ts-nocheck: hand-drawn SVG art ported from the Coreva Friendly style (loose numbers and paths).
 // The typed surface is ../person.ts and ../render.ts; pack.test.ts draws every part.
 /**
- * Benkyo's avatar style pack for @antronic/coreva-render 0.6 (style id 'benkyo-v2').
+ * Benkyo's avatar style pack for @antronic/coreva-render (0.6 to 0.12; style id 'benkyo-v2').
  *
  * Coreva's 96 x 96 Friendly layout, with Benkyo's palette (shu, ai, sumire, matcha), ten skin
  * tones, blonde and red hair, sixteen hairstyles, beards, three head shapes, and hats and head
@@ -203,7 +203,7 @@ function layers(st) {
 }
 
 /* ---------- rig: Coreva's joints, face blend shapes and waving arm ----------
- * Copied from coreva-avatar.js 0.6.1, unchanged through 0.7.0 (rigDef, buildFace, buildArm, flatMat, buildFlatRig), with Benkyo's
+ * Copied from coreva-avatar.js 0.6.1, unchanged through 0.12.0 (rigDef, buildFace, buildArm, flatMat, buildFlatRig), with Benkyo's
  * palettes. Remove this block when the engine exports it (docs/AVATAR.md, "Asks for Coreva Render"). */
 function qpts(x0, y0, cx, cy, x1, y1, n) { var p = []; n = n || 12; for (var i = 0; i <= n; i++) { var t = i / n, u = 1 - t; p.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]); } return p; }
 var RIGJ = (function () {

@@ -14,6 +14,14 @@ import { cleanPerson, FIXED, type Person } from './person.ts';
 
 export const STYLE = BENKYO_STYLE;
 
+/**
+ * The three.js release in /avatar/vendor/: the one coreva-render is built against (its THREE_VERSION).
+ * It is in the file name, so a runtime cache holding an older three.js never serves it to this engine.
+ * render.test.ts fails when it, the installed three and the engine's THREE_VERSION disagree.
+ */
+export const THREE_VERSION = '0.186.1';
+export const THREE_FILE = `/avatar/vendor/three-${THREE_VERSION}.webgpu.min.js`;
+
 /** The full parameter set the style draws, from a person (or a partial / stored one). */
 export function params(p: Partial<Person> | Person | null | undefined): Record<string, unknown> {
 	return { ...(cleanPerson(p ?? {}) as Person), ...FIXED };
@@ -75,7 +83,7 @@ export function mountLive(el: HTMLElement, p: Partial<Person> | null | undefined
 		wave: o.wave ?? false,
 		follow: o.follow ?? true,
 		warmCache: !apple,
-		threeUrl: new URL('/avatar/vendor/three.webgpu.min.js', location.href).href,
+		threeUrl: new URL(THREE_FILE, location.href).href,
 		onState: (s) => o.onState?.(s as 'still' | 'strip' | 'live')
 	});
 }
